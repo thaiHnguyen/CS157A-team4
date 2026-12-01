@@ -1,3 +1,4 @@
+
 package fittrack.dao;
 
 import fittrack.model.Membership;
@@ -8,9 +9,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MembershipDAO {
+
     /**
-     * "Active" = Status ACTIVE and today between StartDate and EndDate
-     * alias is the table alias with its dot ("m.") or "" for none
+     * Active = ACTIVE status and today's date falls
+     * between StartDate and EndDate.
      */
     private static String activeToday(String alias) {
         return alias + "Status = 'ACTIVE' AND CURDATE() BETWEEN "
@@ -23,52 +25,70 @@ public class MembershipDAO {
         this.con = con;
     }
 
-    // True if the member has a membership that is active today
+    // Check whether a member has an active membership today.
     public boolean hasActive(int memberId) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(
-                "SELECT 1 FROM Membership WHERE MemberId = ? AND " + activeToday(""))) {
+                "SELECT 1 FROM Membership WHERE MemberId = ? AND "
+                + activeToday(""))) {
+
             ps.setInt(1, memberId);
+
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
         }
     }
 
-    /**
-     * The member's membership that is active today, with its tier name and
-     * days left, or null. If several overlap, the one ending last.
-     */
+    // Find the member's current active membership.
     public Membership findActive(int memberId) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT m.MembershipId, m.MemberId, t.TierName, m.StartDate, m.EndDate, m.Status, "
-                + "       DATEDIFF(m.EndDate, CURDATE()) AS DaysLeft "
-                + "  FROM Membership m JOIN MembershipTier t ON t.TierId = m.TierId "
-                + " WHERE m.MemberId = ? AND " + activeToday("m.")
-                + " ORDER BY m.EndDate DESC LIMIT 1")) {
+
+        String sql =
+            "SELECT m.MembershipId, m.MemberId, t.TierName, "
+            + "m.StartDate, m.EndDate, m.Status, "
+            + "DATEDIFF(m.EndDate, CURDATE()) AS DaysLeft "
+            + "FROM Membership m "
+            + "JOIN MembershipTier t ON t.TierId = m.TierId "
+            + "WHERE m.MemberId = ? AND " + activeToday("m.")
+            + " ORDER BY m.EndDate DESC LIMIT 1";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, memberId);
+
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
+
                 Membership m = new Membership();
                 m.setMembershipId(rs.getInt("MembershipId"));
                 m.setMemberId(rs.getInt("MemberId"));
                 m.setTierName(rs.getString("TierName"));
-                m.setStartDate(rs.getObject("StartDate", LocalDate.class));
-                m.setEndDate(rs.getObject("EndDate", LocalDate.class));
+                m.setStartDate(
+                    rs.getObject("StartDate", LocalDate.class)
+                );
+                m.setEndDate(
+                    rs.getObject("EndDate", LocalDate.class)
+                );
                 m.setStatus(rs.getString("Status"));
                 m.setDaysLeft(rs.getInt("DaysLeft"));
+
                 return m;
             }
         }
     }
-    
-    // The last EndDate among the member's ACTIVE memberships that have not
-    // ended yet (today's one or a renewal waiting to start), or null if none.
-    // A renewal starts the day after this date.
-    public LocalDate findLatestActiveEndDate(int memberId) throws SQLException {
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT MAX(EndDate) FROM Membership "
-                + " WHERE MemberId = ? AND Status = 'ACTIVE' AND EndDate >= CURDATE()")) {
+
+    // Find the latest active membership end date.
+    // Used by the existing membership renewal page.
+    public LocalDate findLatestActiveEndDate(int memberId)
+            throws SQLException {
+
+        String sql =
+            "SELECT MAX(EndDate) FROM Membership "
+            + "WHERE MemberId = ? "
+            + "AND Status = 'ACTIVE' "
+            + "AND EndDate >= CURDATE()";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, memberId);
+
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return rs.getObject(1, LocalDate.class);
@@ -76,55 +96,213 @@ public class MembershipDAO {
         }
     }
 
-    // Every membership of this member, newest start first, with the tier name
-    // and the total paid for it (the history table on membership.jsp)
-    public List<Membership> findAllForMember(int memberId) throws SQLException {
+    // Find all memberships belonging to a member.
+    // Includes purchase history and total payments.
+    public List<Membership> findAllForMember(int memberId)
+            throws SQLException {
+
         List<Membership> list = new ArrayList<>();
-        try (PreparedStatement ps = con.prepareStatement(
-                "SELECT m.MembershipId, m.MemberId, m.TierId, t.TierName, m.StartDate, m.EndDate, m.Status, "
-                + "       DATEDIFF(m.EndDate, CURDATE()) AS DaysLeft, "
-                + "       (SELECT COALESCE(SUM(p.Amount), 0) FROM Payment p "
-                + "         WHERE p.MembershipId = m.MembershipId) AS TotalPaid "
-                + "  FROM Membership m JOIN MembershipTier t ON t.TierId = m.TierId "
-                + " WHERE m.MemberId = ? "
-                + " ORDER BY m.StartDate DESC, m.MembershipId DESC")) {
+
+        String sql =
+            "SELECT m.MembershipId, m.MemberId, m.TierId, "
+            + "t.TierName, m.StartDate, m.EndDate, m.Status, "
+            + "DATEDIFF(m.EndDate, CURDATE()) AS DaysLeft, "
+            + "(SELECT COALESCE(SUM(p.Amount), 0) "
+            + " FROM Payment p "
+            + " WHERE p.MembershipId = m.MembershipId) AS TotalPaid "
+            + "FROM Membership m "
+            + "JOIN MembershipTier t ON t.TierId = m.TierId "
+            + "WHERE m.MemberId = ? "
+            + "ORDER BY m.StartDate DESC, m.MembershipId DESC";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, memberId);
+
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Membership m = new Membership();
+
                     m.setMembershipId(rs.getInt("MembershipId"));
                     m.setMemberId(rs.getInt("MemberId"));
                     m.setTierId(rs.getInt("TierId"));
                     m.setTierName(rs.getString("TierName"));
-                    m.setStartDate(rs.getObject("StartDate", LocalDate.class));
-                    m.setEndDate(rs.getObject("EndDate", LocalDate.class));
+                    m.setStartDate(
+                        rs.getObject("StartDate", LocalDate.class)
+                    );
+                    m.setEndDate(
+                        rs.getObject("EndDate", LocalDate.class)
+                    );
                     m.setStatus(rs.getString("Status"));
                     m.setDaysLeft(rs.getInt("DaysLeft"));
                     m.setTotalPaid(rs.getBigDecimal("TotalPaid"));
+
                     list.add(m);
                 }
             }
         }
+
         return list;
     }
 
-    // Inserts a membership the member bought themselves (Status ACTIVE,
-    // UpdatedBy NULL because no staff member was involved) and returns the
-    // new MembershipId.
-    public int insert(int memberId, int tierId, LocalDate start, LocalDate end) throws SQLException {
+    // Existing online purchase and renewal functionality.
+    public int insert(
+            int memberId,
+            int tierId,
+            LocalDate start,
+            LocalDate end) throws SQLException {
+
+        String sql =
+            "INSERT INTO Membership "
+            + "(MemberId, TierId, StartDate, EndDate, "
+            + "Status, UpdatedBy) "
+            + "VALUES (?, ?, ?, ?, 'ACTIVE', NULL)";
+
         try (PreparedStatement ps = con.prepareStatement(
-                "INSERT INTO Membership (MemberId, TierId, StartDate, EndDate, Status, UpdatedBy) "
-                    + "VALUES (?, ?, ?, ?, 'ACTIVE', NULL)",
-                Statement.RETURN_GENERATED_KEYS)) {
+                sql, Statement.RETURN_GENERATED_KEYS)) {
+
             ps.setInt(1, memberId);
             ps.setInt(2, tierId);
             ps.setObject(3, start);
             ps.setObject(4, end);
             ps.executeUpdate();
+
             try (ResultSet keys = ps.getGeneratedKeys()) {
-                keys.next();
-                return keys.getInt(1);
+                if (keys.next()) return keys.getInt(1);
             }
+        }
+
+        throw new SQLException(
+            "Membership created but no ID was returned."
+        );
+    }
+
+    // ==========================================
+    // FR 1.3.1 - STAFF MEMBERSHIP MANAGEMENT
+    // ==========================================
+
+    /**
+     * Find one membership belonging to a specific member.
+     * Prevents staff from accidentally editing a different
+     * member's membership.
+     */
+    public Membership findForStaff(
+            int membershipId,
+            int memberId) throws SQLException {
+
+        String sql =
+            "SELECT m.MembershipId, m.MemberId, m.TierId, "
+            + "t.TierName, m.StartDate, m.EndDate, m.Status, "
+            + "DATEDIFF(m.EndDate, CURDATE()) AS DaysLeft "
+            + "FROM Membership m "
+            + "JOIN MembershipTier t ON t.TierId = m.TierId "
+            + "WHERE m.MembershipId = ? AND m.MemberId = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, membershipId);
+            ps.setInt(2, memberId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+
+                Membership m = new Membership();
+                m.setMembershipId(rs.getInt("MembershipId"));
+                m.setMemberId(rs.getInt("MemberId"));
+                m.setTierId(rs.getInt("TierId"));
+                m.setTierName(rs.getString("TierName"));
+                m.setStartDate(
+                    rs.getObject("StartDate", LocalDate.class)
+                );
+                m.setEndDate(
+                    rs.getObject("EndDate", LocalDate.class)
+                );
+                m.setStatus(rs.getString("Status"));
+                m.setDaysLeft(rs.getInt("DaysLeft"));
+
+                return m;
+            }
+        }
+    }
+
+    /**
+     * Update a membership.
+     *
+     * UpdatedBy stores Staff.UserId, taken from the
+     * authenticated staff session by the calling JSP.
+     *
+     * Returns true if the membership was updated.
+     */
+    public boolean updateForStaff(
+            int membershipId,
+            int memberId,
+            int tierId,
+            LocalDate startDate,
+            LocalDate endDate,
+            String status,
+            int staffId) throws SQLException {
+
+        if (membershipId <= 0 || memberId <= 0
+                || tierId <= 0 || staffId <= 0) {
+            throw new IllegalArgumentException("Invalid record ID.");
+        }
+
+        if (startDate == null || endDate == null
+                || !endDate.isAfter(startDate)) {
+            throw new IllegalArgumentException(
+                "End date must be later than start date."
+            );
+        }
+
+        if (!"ACTIVE".equals(status)
+                && !"EXPIRED".equals(status)
+                && !"CANCELLED".equals(status)) {
+            throw new IllegalArgumentException(
+                "Invalid membership status."
+            );
+        }
+
+        String sql =
+            "UPDATE Membership "
+            + "SET TierId = ?, StartDate = ?, EndDate = ?, "
+            + "Status = ?, UpdatedBy = ? "
+            + "WHERE MembershipId = ? AND MemberId = ?";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, tierId);
+            ps.setObject(2, startDate);
+            ps.setObject(3, endDate);
+            ps.setString(4, status);
+            ps.setInt(5, staffId);
+            ps.setInt(6, membershipId);
+            ps.setInt(7, memberId);
+
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Cancel an existing membership without deleting
+     * payment or membership history.
+     */
+    public boolean cancelForStaff(
+            int membershipId,
+            int memberId,
+            int staffId) throws SQLException {
+
+        String sql =
+            "UPDATE Membership "
+            + "SET Status = 'CANCELLED', UpdatedBy = ? "
+            + "WHERE MembershipId = ? AND MemberId = ? "
+            + "AND Status <> 'CANCELLED'";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, staffId);
+            ps.setInt(2, membershipId);
+            ps.setInt(3, memberId);
+
+            return ps.executeUpdate() > 0;
         }
     }
 }
