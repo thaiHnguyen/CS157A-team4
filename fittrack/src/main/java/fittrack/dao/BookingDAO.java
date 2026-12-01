@@ -93,6 +93,22 @@ public class BookingDAO {
         }
     }
 
+    // FR 1.3.1: when staff deactivate a member, cancel every BOOKED booking
+    // for a class that hasn't started yet, so the spots open up for others
+    
+    // Past bookings are kept as history. Uses MySQL's NOW(), the same clock
+    // as the other booking rules. Returns how many bookings were cancelled.
+    public int cancelFutureForMember(int memberId) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "UPDATE Booking b "
+                + "  JOIN `Class` c ON c.ClassId = b.ClassId "
+                + "   SET b.Status = 'CANCELLED' "
+                + " WHERE b.MemberId = ? AND b.Status = 'BOOKED' AND c.StartTime > NOW()")) {
+            ps.setInt(1, memberId);
+            return ps.executeUpdate();
+        }
+    }
+
     // Marks the booking CANCELLED. MemberId is checked too, so a member can only cancel their own
     public void cancel(int bookingId, int memberId) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(
