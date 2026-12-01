@@ -89,23 +89,8 @@
                 con.setAutoCommit(false);
 
                 // Verify the staff account in MySQL.
-                boolean validStaff = false;
-
-                try (PreparedStatement ps =
-                        con.prepareStatement(
-                            "SELECT 1 FROM Staff s "
-                            + "JOIN UserAccount u "
-                            + "ON u.UserId = s.UserId "
-                            + "WHERE s.UserId = ? "
-                            + "AND u.Role = 'STAFF' "
-                            + "AND u.IsActive = 1")) {
-
-                    ps.setInt(1, userId);
-
-                    try (ResultSet rs = ps.executeQuery()) {
-                        validStaff = rs.next();
-                    }
-                }
+                boolean validStaff =
+                    new StaffDAO(con).isActiveStaff(userId);
 
                 if (!validStaff) {
                     rollback(con);
@@ -521,23 +506,8 @@
     try (Connection con = getConnection()) {
 
         // Recheck staff authorization.
-        boolean validStaff;
-
-        try (PreparedStatement ps =
-                con.prepareStatement(
-                    "SELECT 1 FROM Staff s "
-                    + "JOIN UserAccount u "
-                    + "ON u.UserId = s.UserId "
-                    + "WHERE s.UserId = ? "
-                    + "AND u.Role = 'STAFF' "
-                    + "AND u.IsActive = 1")) {
-
-            ps.setInt(1, userId);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                validStaff = rs.next();
-            }
-        }
+        boolean validStaff =
+            new StaffDAO(con).isActiveStaff(userId);
 
         if (!validStaff) {
             response.sendError(403, "Staff access required.");
