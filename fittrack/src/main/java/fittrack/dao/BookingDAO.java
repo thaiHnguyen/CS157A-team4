@@ -118,12 +118,15 @@ public class BookingDAO {
             ps.executeUpdate();
         }
     }
-    
-    // Members with a BOOKED spot in this class, only if this trainer leads it (FR 1.2.1)
+
+    // Members with a BOOKED spot in this class, only if this trainer leads it (FR 1.2.1),
+    // with the time they were marked present, either by the trainer or by their own check-in (FR 1.2.2)
     public List<RosterEntry> findRoster(int trainerId, int classId) throws SQLException {
         List<RosterEntry> out = new ArrayList<>();
         try (PreparedStatement ps = con.prepareStatement(
-                "SELECT u.UserId, u.Name, u.Email, u.Phone, b.BookedAt "
+                "SELECT u.UserId, u.Name, u.Email, u.Phone, b.BookedAt, "
+                + "       (SELECT MIN(a.CheckInTime) FROM Attendance a "
+                + "         WHERE a.MemberId = b.MemberId AND a.ClassId = b.ClassId) AS AttendedAt "
                 + "  FROM Booking b "
                 + "  JOIN `Class` c     ON c.ClassId = b.ClassId "
                 + "  JOIN UserAccount u ON u.UserId  = b.MemberId "
@@ -139,6 +142,7 @@ public class BookingDAO {
                     r.setEmail(rs.getString("Email"));
                     r.setPhone(rs.getString("Phone"));
                     r.setBookedAt(rs.getObject("BookedAt", LocalDateTime.class));
+                    r.setAttendedAt(rs.getObject("AttendedAt", LocalDateTime.class));
                     out.add(r);
                 }
             }
