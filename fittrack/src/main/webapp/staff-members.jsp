@@ -392,11 +392,22 @@
                         );
                     }
 
+                    // Free the member's spots in upcoming classes.
+                    // Same transaction: both happen, or neither does.
+                    int cancelledBookings =
+                        new BookingDAO(con)
+                            .cancelFutureForMember(targetMemberId);
+
                     con.commit();
 
                     session.setAttribute(
                         "flash",
-                        "ok:Member account deactivated successfully."
+                        "ok:Member account deactivated successfully. "
+                        + (cancelledBookings == 0
+                            ? "They had no upcoming bookings."
+                            : cancelledBookings + " upcoming booking"
+                                + (cancelledBookings == 1 ? " was" : "s were")
+                                + " cancelled.")
                     );
 
                     response.sendRedirect(
@@ -879,40 +890,40 @@
             </h2>
 
             <form method="post"
-                  action="<%= ctx %>/staff-members.jsp"
-                  class="edit-grid">
+                    action="<%= ctx %>/staff-members.jsp"
+                    class="edit-grid">
 
                 <input type="hidden"
-                       name="csrfToken"
-                       value="<%= esc(csrfToken) %>">
+                        name="csrfToken"
+                        value="<%= esc(csrfToken) %>">
 
                 <input type="hidden"
-                       name="action"
-                       value="updateMember">
+                        name="action"
+                        value="updateMember">
 
                 <input type="hidden"
-                       name="memberId"
-                       value="<%= selectedMember.getUserId() %>">
+                        name="memberId"
+                        value="<%= selectedMember.getUserId() %>">
 
                 <div>
                     <label for="name">Full name</label>
                     <input id="name" type="text" name="name"
-                           maxlength="120" required
-                           value="<%= esc(editName) %>">
+                            maxlength="120" required
+                            value="<%= esc(editName) %>">
                 </div>
 
                 <div>
                     <label for="email">Email</label>
                     <input id="email" type="email" name="email"
-                           maxlength="120" required
-                           value="<%= esc(editEmail) %>">
+                            maxlength="120" required
+                            value="<%= esc(editEmail) %>">
                 </div>
 
                 <div>
                     <label for="phone">Phone</label>
                     <input id="phone" type="tel" name="phone"
-                           maxlength="20" required
-                           value="<%= esc(editPhone) %>">
+                            maxlength="20" required
+                            value="<%= esc(editPhone) %>">
                 </div>
 
                 <div>
@@ -921,8 +932,8 @@
                     </label>
 
                     <input id="emergency" type="tel"
-                           name="emergency" maxlength="20"
-                           value="<%= esc(editEmergency) %>">
+                            name="emergency" maxlength="20"
+                            value="<%= esc(editEmergency) %>">
                 </div>
 
                 <div class="edit-actions">
@@ -1080,21 +1091,21 @@
                                     <% if (member.isActive()) { %>
 
                                         <form method="post"
-                                              class="inline-form account-action"
-                                              action="<%= ctx %>/staff-members.jsp"
-                                              onsubmit="return confirm('Deactivate this member account? The member will no longer be able to sign in.');">
+                                                class="inline-form account-action"
+                                                action="<%= ctx %>/staff-members.jsp"
+                                                onsubmit="return confirm('Deactivate this member account? The member will no longer be able to sign in, and their upcoming class bookings will be cancelled.');">
 
                                             <input type="hidden"
-                                                   name="csrfToken"
-                                                   value="<%= esc(csrfToken) %>">
+                                                    name="csrfToken"
+                                                    value="<%= esc(csrfToken) %>">
 
                                             <input type="hidden"
-                                                   name="action"
-                                                   value="deactivateAccount">
+                                                    name="action"
+                                                    value="deactivateAccount">
 
                                             <input type="hidden"
-                                                   name="memberId"
-                                                   value="<%= member.getUserId() %>">
+                                                    name="memberId"
+                                                    value="<%= member.getUserId() %>">
 
                                             <button type="submit"
                                                     class="btn-danger">
@@ -1106,20 +1117,20 @@
                                     <% } else { %>
 
                                         <form method="post"
-                                              class="inline-form account-action"
-                                              action="<%= ctx %>/staff-members.jsp">
+                                                class="inline-form account-action"
+                                                action="<%= ctx %>/staff-members.jsp">
 
                                             <input type="hidden"
-                                                   name="csrfToken"
-                                                   value="<%= esc(csrfToken) %>">
+                                                    name="csrfToken"
+                                                    value="<%= esc(csrfToken) %>">
 
                                             <input type="hidden"
-                                                   name="action"
-                                                   value="reactivateAccount">
+                                                    name="action"
+                                                    value="reactivateAccount">
 
                                             <input type="hidden"
-                                                   name="memberId"
-                                                   value="<%= member.getUserId() %>">
+                                                    name="memberId"
+                                                    value="<%= member.getUserId() %>">
 
                                             <button type="submit"
                                                     class="btn-reactivate">
@@ -1216,25 +1227,25 @@
                                             m.getStatus())) { %>
 
                                         <form method="post"
-                                              class="inline-form"
-                                              action="<%= ctx %>/staff-members.jsp"
-                                              onsubmit="return confirm('Cancel this membership? Existing payment records will remain unchanged.');">
+                                                class="inline-form"
+                                                action="<%= ctx %>/staff-members.jsp"
+                                                onsubmit="return confirm('Cancel this membership? Existing payment records will remain unchanged.');">
 
                                             <input type="hidden"
-                                                   name="csrfToken"
-                                                   value="<%= esc(csrfToken) %>">
+                                                    name="csrfToken"
+                                                    value="<%= esc(csrfToken) %>">
 
                                             <input type="hidden"
-                                                   name="action"
-                                                   value="cancelMembership">
+                                                    name="action"
+                                                    value="cancelMembership">
 
                                             <input type="hidden"
-                                                   name="memberId"
-                                                   value="<%= selectedMember.getUserId() %>">
+                                                    name="memberId"
+                                                    value="<%= selectedMember.getUserId() %>">
 
                                             <input type="hidden"
-                                                   name="membershipId"
-                                                   value="<%= m.getMembershipId() %>">
+                                                    name="membershipId"
+                                                    value="<%= m.getMembershipId() %>">
 
                                             <button class="btn-danger"
                                                     type="submit">
@@ -1291,24 +1302,24 @@
             </p>
 
             <form method="post"
-                  action="<%= ctx %>/staff-members.jsp"
-                  class="edit-grid">
+                    action="<%= ctx %>/staff-members.jsp"
+                    class="edit-grid">
 
                 <input type="hidden"
-                       name="csrfToken"
-                       value="<%= esc(csrfToken) %>">
+                        name="csrfToken"
+                        value="<%= esc(csrfToken) %>">
 
                 <input type="hidden"
-                       name="action"
-                       value="updateMembership">
+                        name="action"
+                        value="updateMembership">
 
                 <input type="hidden"
-                       name="memberId"
-                       value="<%= selectedMember.getUserId() %>">
+                        name="memberId"
+                        value="<%= selectedMember.getUserId() %>">
 
                 <input type="hidden"
-                       name="membershipId"
-                       value="<%= selectedMembership.getMembershipId() %>">
+                        name="membershipId"
+                        value="<%= selectedMembership.getMembershipId() %>">
 
                 <div>
                     <label for="tierId">
@@ -1369,20 +1380,20 @@
                     <label for="startDate">Start Date</label>
 
                     <input type="date"
-                           id="startDate"
-                           name="startDate"
-                           required
-                           value="<%= esc(startValue) %>">
+                            id="startDate"
+                            name="startDate"
+                            required
+                            value="<%= esc(startValue) %>">
                 </div>
 
                 <div>
                     <label for="endDate">End Date</label>
 
                     <input type="date"
-                           id="endDate"
-                           name="endDate"
-                           required
-                           value="<%= esc(endValue) %>">
+                            id="endDate"
+                            name="endDate"
+                            required
+                            value="<%= esc(endValue) %>">
                 </div>
 
                 <div class="edit-actions">
