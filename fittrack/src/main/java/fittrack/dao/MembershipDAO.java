@@ -261,6 +261,31 @@ public class MembershipDAO {
             );
         }
 
+        // An ACTIVE membership must not be already over, and must not
+        // overlap another ACTIVE membership of the same member (the same
+        // rule FR 1.1.3 enforces for renewals). The caller locks the
+        // member row first (MemberDAO.lockById), so these checks and the
+        // UPDATE below cannot race with a renewal or another staff edit.
+        if ("ACTIVE".equals(status)) {
+            if (endsBeforeToday(endDate)) {
+                throw new IllegalArgumentException(
+                    "An ACTIVE membership cannot end in the past. "
+                    + "Change the end date, or choose EXPIRED."
+                );
+            }
+            Membership clash = findOverlappingActive(
+                memberId, membershipId, startDate, endDate
+            );
+            if (clash != null) {
+                throw new IllegalArgumentException(
+                    "These dates overlap another active membership ("
+                    + clash.getTierName() + ", " + clash.getStartDate()
+                    + " to " + clash.getEndDate() + "). Change the dates "
+                    + "or cancel that membership first."
+                );
+            }
+        }
+
         String sql =
             "UPDATE Membership "
             + "SET TierId = ?, StartDate = ?, EndDate = ?, "
@@ -303,6 +328,58 @@ public class MembershipDAO {
             ps.setInt(3, memberId);
 
             return ps.executeUpdate() > 0;
+        }
+    }
+
+    // FR 1.3.1: true if this date is before today. Uses MySQL's CURDATE(),
+    // the same clock as every other membership date rule.
+    public boolean endsBeforeToday(LocalDate endDate)
+            throws SQLException {
+
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT ? < CURDATE()")) {
+            ps.setObject(1, endDate);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getBoolean(1);
+            }
+        }
+    }
+
+    // FR 1.3.1: another ACTIVE membership of this member whose dates overlap
+    // [startDate, endDate], ignoring the membership being edited; null if none.
+    // Two ranges overlap when each one starts on or before the other ends.
+    public Membership findOverlappingActive(
+            int memberId,
+            int excludeMembershipId,
+            LocalDate startDate,
+            LocalDate endDate) throws SQLException {
+
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT m.MembershipId, t.TierName, m.StartDate, m.EndDate "
+                + "  FROM Membership m "
+                + "  JOIN MembershipTier t ON t.TierId = m.TierId "
+                + " WHERE m.MemberId = ? AND m.MembershipId <> ? "
+                + "   AND m.Status = 'ACTIVE' "
+                + "   AND m.StartDate <= ? AND m.EndDate >= ? "
+                + " ORDER BY m.StartDate LIMIT 1")) {
+
+            ps.setInt(1, memberId);
+            ps.setInt(2, excludeMembershipId);
+            ps.setObject(3, endDate);
+            ps.setObject(4, startDate);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                Membership m = new Membership();
+                m.setMembershipId(rs.getInt("MembershipId"));
+                m.setTierName(rs.getString("TierName"));
+                m.setStartDate(rs.getObject("StartDate", LocalDate.class));
+                m.setEndDate(rs.getObject("EndDate", LocalDate.class));
+                return m;
+            }
         }
     }
 }
