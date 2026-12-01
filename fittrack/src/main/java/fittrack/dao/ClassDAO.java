@@ -147,6 +147,42 @@ public class ClassDAO {
     }
 
     /**
+     * Whether this trainer can take attendance for the class right now.
+     * FR 1.2.2
+     *
+     * Returns null if there is no such class or the trainer does not lead it,
+     * NOT_YET before check-in opens (the same 30 minutes before the start that
+     * members use), CLOSED once the class day is over, otherwise OPEN.
+     * Uses MySQL's clock, like the member check-in.
+     */
+    public String findAttendanceState(int classId, int trainerId)
+            throws SQLException {
+
+        String sql =
+            "SELECT CASE "
+            + "WHEN NOW() < c.StartTime - INTERVAL "
+            + GymClass.CHECK_IN_OPENS_MINUTES_BEFORE + " MINUTE "
+            + "THEN 'NOT_YET' "
+            + "WHEN c.StartTime < CURDATE() THEN 'CLOSED' "
+            + "ELSE 'OPEN' END "
+            + "FROM `Class` c "
+            + "WHERE c.ClassId = ? AND c.TrainerId = ?";
+
+        try (PreparedStatement ps =
+                con.prepareStatement(sql)) {
+
+            ps.setInt(1, classId);
+            ps.setInt(2, trainerId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next()
+                    ? rs.getString(1)
+                    : null;
+            }
+        }
+    }
+
+    /**
      * Search the schedule using optional filters.
      */
     public List<GymClass> search(
