@@ -20,6 +20,7 @@ CREATE TABLE UserAccount (
     Phone         VARCHAR(20),
     DateOfBirth   DATE,
     CreatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    IsActive      BOOLEAN NOT NULL DEFAULT TRUE,   -- FR 1.3.1: staff can deactivate an account (FALSE = cannot log in)
     CONSTRAINT uq_useraccount_email UNIQUE (Email)
 );
 
