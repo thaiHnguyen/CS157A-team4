@@ -273,6 +273,75 @@ public class UserAccountDAO {
     }
 
     // ==========================================
+    // STAFF TRAINER MANAGEMENT
+    // ==========================================
+
+    /**
+     * Update a trainer's account information.
+     *
+     * Only accounts with Role = TRAINER can be updated.
+     *
+     * Password is handled separately to allow
+     * optional password changes.
+     */
+    public boolean updateTrainerForStaff(
+            int trainerId,
+            String name,
+            String email,
+            String phone,
+            LocalDate dateOfBirth) throws SQLException {
+
+        String sql =
+            "UPDATE UserAccount "
+            + "SET Name = ?, Email = ?, Phone = ?, "
+            + "DateOfBirth = ? "
+            + "WHERE UserId = ? AND Role = 'TRAINER'";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, name);
+            ps.setString(2, email);
+            ps.setString(3, phone);
+            ps.setObject(4, dateOfBirth);
+            ps.setInt(5, trainerId);
+
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    /**
+     * Change a trainer's password.
+     *
+     * The password must already be hashed before
+     * calling this method.
+     *
+     * Never store a plaintext password.
+     */
+    public boolean updateTrainerPassword(
+            int trainerId,
+            String passwordHash) throws SQLException {
+
+        if (passwordHash == null || passwordHash.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Password hash cannot be empty."
+            );
+        }
+
+        String sql =
+            "UPDATE UserAccount "
+            + "SET PasswordHash = ? "
+            + "WHERE UserId = ? AND Role = 'TRAINER'";
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, passwordHash);
+            ps.setInt(2, trainerId);
+
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    // ==========================================
     // DATABASE RESULT MAPPING
     // ==========================================
 

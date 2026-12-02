@@ -5,7 +5,7 @@
     Includes:
     - Member navigation
     - Trainer navigation
-    - Staff navigation (FR 1.3.1 and FR 1.3.4)
+    - Staff navigation (FR 1.3.1, FR 1.3.3, FR 1.3.4)
     - Flash messages
 --%>
 
@@ -76,6 +76,12 @@
                     <a href="<%= ctx %>/staff-members.jsp"
                        class="<%= here.equals("/staff-members.jsp") ? "on" : "" %>">
                         Manage Members
+                    </a>
+
+                    <%-- FR 1.3.3: Manage Trainers --%>
+                    <a href="<%= ctx %>/staff-trainers.jsp"
+                       class="<%= here.equals("/staff-trainers.jsp") ? "on" : "" %>">
+                        Manage Trainers
                     </a>
 
                     <%-- FR 1.3.4: Manage Classes --%>
