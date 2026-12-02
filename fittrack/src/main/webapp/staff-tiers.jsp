@@ -3,14 +3,7 @@
     staff-tiers.jsp
     FR 1.3.2 - Manage Membership Tiers
 
-    Features:
-    - View existing membership tiers
-    - Create new membership tiers
-    - Edit membership tiers
-    - Validate tier information
-    - Restrict access to staff accounts
-    - Protect forms against CSRF
-    - Use transactions for database changes
+    All SQL queries are handled by DAO classes.
 --%>
 
 <%@ page import="java.sql.*" %>
@@ -20,15 +13,12 @@
 <%@ page import="java.util.ArrayList" %>
 <%@ page import="java.util.UUID" %>
 <%@ page import="fittrack.dao.MembershipTierDAO" %>
+<%@ page import="fittrack.dao.StaffDAO" %>
 <%@ page import="fittrack.model.MembershipTier" %>
-
 <%@ include file="/WEB-INF/jspf/common.jspf" %>
 
 <%
-    // ---------------------------------------
     // STAFF AUTHORIZATION
-    // ---------------------------------------
-
     if (userId == null) {
         response.sendRedirect(ctx + "/login.jsp");
         return;
@@ -39,23 +29,16 @@
         return;
     }
 
-    // ---------------------------------------
     // CSRF TOKEN
-    // ---------------------------------------
-
     String tiersCsrfToken =
         (String) session.getAttribute("staffTiersCsrf");
 
     if (tiersCsrfToken == null) {
         tiersCsrfToken = UUID.randomUUID().toString();
-        session.setAttribute(
-            "staffTiersCsrf", tiersCsrfToken);
+        session.setAttribute("staffTiersCsrf", tiersCsrfToken);
     }
 
-    // ---------------------------------------
     // PAGE STATE
-    // ---------------------------------------
-
     String tiersError = null;
     String tiersLoadError = null;
 
@@ -63,9 +46,7 @@
         "POST".equalsIgnoreCase(request.getMethod());
 
     String tiersAction = param(request, "action");
-
-    Integer tiersEditId =
-        toInt(param(request, "edit"));
+    Integer tiersEditId = toInt(param(request, "edit"));
 
     String tiersNameInput = "";
     String tiersLevelInput = "";
@@ -76,10 +57,7 @@
         "new".equals(param(request, "mode"))
         || tiersEditId != null;
 
-    // ---------------------------------------
     // PROCESS CREATE / UPDATE
-    // ---------------------------------------
-
     if (tiersIsPost) {
 
         if (!tiersCsrfToken.equals(
@@ -90,47 +68,38 @@
 
         tiersShowForm = true;
 
-        tiersNameInput =
-            param(request, "tierName");
-
-        tiersLevelInput =
-            param(request, "tierLevel");
-
-        tiersFeeInput =
-            param(request, "fee");
-
-        tiersDescriptionInput =
-            param(request, "description");
+        tiersNameInput = param(request, "tierName");
+        tiersLevelInput = param(request, "tierLevel");
+        tiersFeeInput = param(request, "fee");
+        tiersDescriptionInput = param(request, "description");
 
         if ("updateTier".equals(tiersAction)) {
-            tiersEditId =
-                toInt(param(request, "tierId"));
+            tiersEditId = toInt(param(request, "tierId"));
         } else {
             tiersEditId = null;
         }
 
         try {
-
             if (!"createTier".equals(tiersAction)
                     && !"updateTier".equals(tiersAction)) {
                 throw new IllegalArgumentException(
                     "Invalid management action.");
             }
 
-            // Validate tier name.
+            // Validate tier name
             if (tiersNameInput.isEmpty()
                     || tiersNameInput.length() > 100) {
                 throw new IllegalArgumentException(
                     "Tier name must contain 1 to 100 characters.");
             }
 
-            // Validate description.
+            // Validate description
             if (tiersDescriptionInput.length() > 500) {
                 throw new IllegalArgumentException(
                     "Description must not exceed 500 characters.");
             }
 
-            // Validate level.
+            // Validate tier level
             int tiersParsedLevel;
 
             try {
@@ -146,30 +115,22 @@
                     "Tier level must be at least 1.");
             }
 
-            // Validate membership fee.
+            // Validate membership fee
             BigDecimal tiersParsedFee;
 
             try {
-                tiersParsedFee =
-                    new BigDecimal(tiersFeeInput);
-
+                tiersParsedFee = new BigDecimal(tiersFeeInput);
                 tiersParsedFee = tiersParsedFee.setScale(
-                    2, RoundingMode.UNNECESSARY
-                );
-
+                    2, RoundingMode.UNNECESSARY);
             } catch (NumberFormatException ex) {
-
                 throw new IllegalArgumentException(
                     "Enter a valid membership fee.");
-
             } catch (ArithmeticException ex) {
-
                 throw new IllegalArgumentException(
                     "Fee must have at most two decimal places.");
             }
 
-            if (tiersParsedFee.compareTo(
-                    BigDecimal.ZERO) < 0) {
+            if (tiersParsedFee.compareTo(BigDecimal.ZERO) < 0) {
                 throw new IllegalArgumentException(
                     "Membership fee cannot be negative.");
             }
@@ -181,89 +142,46 @@
             }
 
             if ("updateTier".equals(tiersAction)
-                    && (tiersEditId == null
-                        || tiersEditId <= 0)) {
+                    && (tiersEditId == null || tiersEditId <= 0)) {
                 throw new IllegalArgumentException(
                     "Invalid membership tier ID.");
             }
 
-            // Build the model.
-            MembershipTier tiersSubmitted =
-                new MembershipTier();
+            // Build membership tier model
+            MembershipTier tiersSubmitted = new MembershipTier();
 
-            tiersSubmitted.setTierName(
-                tiersNameInput);
-
-            tiersSubmitted.setTierLevel(
-                tiersParsedLevel);
-
-            tiersSubmitted.setFee(
-                tiersParsedFee);
-
-            tiersSubmitted.setDescription(
-                tiersDescriptionInput);
+            tiersSubmitted.setTierName(tiersNameInput);
+            tiersSubmitted.setTierLevel(tiersParsedLevel);
+            tiersSubmitted.setFee(tiersParsedFee);
+            tiersSubmitted.setDescription(tiersDescriptionInput);
 
             if (tiersEditId != null) {
-                tiersSubmitted.setTierId(
-                    tiersEditId);
+                tiersSubmitted.setTierId(tiersEditId);
             }
 
-            // -----------------------------------
             // DATABASE TRANSACTION
-            // -----------------------------------
-
-            try (Connection tiersCon =
-                    getConnection()) {
-
+            try (Connection tiersCon = getConnection()) {
                 tiersCon.setAutoCommit(false);
 
                 try {
+                    // Authorization handled by StaffDAO
+                    StaffDAO tiersStaffDao =
+                        new StaffDAO(tiersCon);
 
-                    // Recheck staff permissions.
-                    boolean tiersValidStaff = false;
-
-                    String tiersStaffSql =
-                        "SELECT 1 FROM Staff s "
-                        + "JOIN UserAccount u "
-                        + "ON u.UserId = s.UserId "
-                        + "WHERE s.UserId = ? "
-                        + "AND u.Role = 'STAFF' "
-                        + "AND u.IsActive = 1";
-
-                    try (PreparedStatement tiersPs =
-                            tiersCon.prepareStatement(
-                                tiersStaffSql)) {
-
-                        tiersPs.setInt(1, userId);
-
-                        try (ResultSet tiersRs =
-                                tiersPs.executeQuery()) {
-
-                            tiersValidStaff =
-                                tiersRs.next();
-                        }
-                    }
-
-                    if (!tiersValidStaff) {
-                        response.sendError(
-                            403, "Staff access required.");
-                        return;
+                    if (!tiersStaffDao.isActiveStaff(userId)) {
+                        throw new SecurityException(
+                            "Staff access required.");
                     }
 
                     MembershipTierDAO tiersDao =
                         new MembershipTierDAO(tiersCon);
 
-                    if ("createTier".equals(
-                            tiersAction)) {
-
-                        tiersDao.create(
-                            tiersSubmitted);
+                    if ("createTier".equals(tiersAction)) {
+                        tiersDao.create(tiersSubmitted);
 
                     } else {
-
                         MembershipTier tiersExisting =
-                            tiersDao.findById(
-                                tiersEditId);
+                            tiersDao.findById(tiersEditId);
 
                         if (tiersExisting == null) {
                             throw new IllegalArgumentException(
@@ -271,8 +189,7 @@
                         }
 
                         boolean tiersUpdated =
-                            tiersDao.update(
-                                tiersSubmitted);
+                            tiersDao.update(tiersSubmitted);
 
                         if (!tiersUpdated) {
                             throw new SQLException(
@@ -290,95 +207,57 @@
 
             String tiersSuccess =
                 "createTier".equals(tiersAction)
-                ? "Membership tier created successfully."
-                : "Membership tier updated successfully.";
+                    ? "Membership tier created successfully."
+                    : "Membership tier updated successfully.";
 
-            session.setAttribute(
-                "flash", "ok:" + tiersSuccess
-            );
+            session.setAttribute("flash", "ok:" + tiersSuccess);
 
-            response.sendRedirect(
-                ctx + "/staff-tiers.jsp"
-            );
+            response.sendRedirect(ctx + "/staff-tiers.jsp");
+            return;
 
+        } catch (SecurityException ex) {
+            response.sendError(403, "Staff access required.");
             return;
 
         } catch (IllegalArgumentException ex) {
-
             tiersError = ex.getMessage();
 
         } catch (SQLIntegrityConstraintViolationException ex) {
-
             tiersError =
                 "The submitted tier conflicts with "
                 + "an existing database record.";
 
         } catch (SQLException ex) {
-
             if (ex.getMessage() != null
                     && ex.getMessage().contains(
                         "membership tier with this name")) {
-
                 tiersError =
-                    "A membership tier with this name "
-                    + "already exists.";
-
+                    "A membership tier with this name already exists.";
             } else {
-
                 log("Membership tier save failed", ex);
-
                 tiersError =
                     "Unable to save membership tier. "
                     + "Check the database constraints.";
             }
 
         } catch (Exception ex) {
-
             log("Membership tier save failed", ex);
-
             tiersError =
                 "An unexpected error occurred while "
                 + "saving the membership tier.";
         }
     }
 
-    // ---------------------------------------
     // LOAD TIERS FOR DISPLAY
-    // ---------------------------------------
+    List<MembershipTier> tiersList = new ArrayList<>();
 
-    List<MembershipTier> tiersList =
-        new ArrayList<>();
+    try (Connection tiersCon = getConnection()) {
 
-    try (Connection tiersCon =
-            getConnection()) {
+        // Staff authorization through DAO, not SQL in JSP
+        StaffDAO tiersStaffDao = new StaffDAO(tiersCon);
 
-        String tiersStaffSql =
-            "SELECT 1 FROM Staff s "
-            + "JOIN UserAccount u "
-            + "ON u.UserId = s.UserId "
-            + "WHERE s.UserId = ? "
-            + "AND u.Role = 'STAFF' "
-            + "AND u.IsActive = 1";
-
-        boolean tiersValidStaff = false;
-
-        try (PreparedStatement tiersPs =
-                tiersCon.prepareStatement(
-                    tiersStaffSql)) {
-
-            tiersPs.setInt(1, userId);
-
-            try (ResultSet tiersRs =
-                    tiersPs.executeQuery()) {
-
-                tiersValidStaff =
-                    tiersRs.next();
-            }
-        }
-
-        if (!tiersValidStaff) {
-            response.sendError(
-                403, "Staff access required.");
+        if (!tiersStaffDao.isActiveStaff(userId)) {
+            response.sendError(403, "Staff access required.");
             return;
         }
 
@@ -387,46 +266,37 @@
 
         tiersList = tiersDao.findAll();
 
-        // Fill the edit form using current values.
+        // Populate edit form
         if (tiersEditId != null) {
 
             MembershipTier tiersSelected =
-                tiersDao.findById(
-                    tiersEditId);
+                tiersDao.findById(tiersEditId);
 
             if (tiersSelected == null) {
-
                 if (tiersError == null) {
                     tiersError =
                         "Selected membership tier not found.";
                 }
-
                 tiersShowForm = false;
 
             } else if (!tiersIsPost) {
-
-                tiersNameInput =
-                    tiersSelected.getTierName();
+                tiersNameInput = tiersSelected.getTierName();
 
                 tiersLevelInput =
-                    String.valueOf(
-                        tiersSelected.getTierLevel());
+                    String.valueOf(tiersSelected.getTierLevel());
 
                 tiersFeeInput =
-                    tiersSelected.getFee()
-                        .toPlainString();
+                    tiersSelected.getFee().toPlainString();
 
                 tiersDescriptionInput =
                     tiersSelected.getDescription() == null
-                    ? ""
-                    : tiersSelected.getDescription();
+                        ? ""
+                        : tiersSelected.getDescription();
             }
         }
 
     } catch (Exception ex) {
-
         log("Unable to load membership tiers", ex);
-
         tiersLoadError =
             "Unable to load membership tiers. "
             + "Check your database connection.";
@@ -437,9 +307,7 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
     <meta name="viewport"
           content="width=device-width, initial-scale=1">
 
@@ -449,7 +317,6 @@
           href="<%= ctx %>/css/style.css">
 
     <style>
-
         .tiers-container {
             max-width: 1150px;
             margin: 30px auto;
@@ -588,8 +455,7 @@
 
         .tiers-form {
             display: grid;
-            grid-template-columns:
-                repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 18px;
         }
 
@@ -652,7 +518,6 @@
         }
 
         @media (max-width: 650px) {
-
             .tiers-form {
                 grid-template-columns: 1fr;
             }
@@ -666,7 +531,6 @@
             }
         }
     </style>
-
 </head>
 
 <body>
@@ -676,38 +540,29 @@
 <main class="tiers-container">
 
     <header class="tiers-header">
-
         <h1>Manage Membership Tiers</h1>
 
         <p class="tiers-muted">
             Create and edit membership plans,
             update fees, and manage tier descriptions.
         </p>
-
     </header>
 
     <% if (tiersError != null) { %>
-
         <div class="tiers-error" role="alert">
             <%= esc(tiersError) %>
         </div>
-
     <% } %>
 
     <% if (tiersLoadError != null) { %>
-
         <div class="tiers-error" role="alert">
             <%= esc(tiersLoadError) %>
         </div>
-
     <% } else { %>
 
-        <%-- SUMMARY --%>
-
+        <!-- SUMMARY -->
         <div class="tiers-summary">
-
             <div class="tiers-summary-card">
-
                 <div class="tiers-muted">
                     Total Membership Tiers
                 </div>
@@ -715,32 +570,23 @@
                 <div class="tiers-summary-value">
                     <%= tiersList.size() %>
                 </div>
-
             </div>
-
         </div>
 
-        <%-- MEMBERSHIP TIER LIST --%>
-
+        <!-- MEMBERSHIP TIER LIST -->
         <section class="tiers-card">
-
             <div class="tiers-top-actions">
-
                 <h2>Available Membership Tiers</h2>
 
                 <a class="tiers-primary"
                    href="<%= ctx %>/staff-tiers.jsp?mode=new#tier-form">
                     + Create New Tier
                 </a>
-
             </div>
 
             <div class="tiers-table-wrapper">
-
                 <table class="tiers-table">
-
                     <thead>
-
                         <tr>
                             <th>ID</th>
                             <th>Tier Name</th>
@@ -749,88 +595,64 @@
                             <th>Description</th>
                             <th>Actions</th>
                         </tr>
-
                     </thead>
 
                     <tbody>
-
-                    <% for (MembershipTier tiersItem
-                            : tiersList) { %>
-
+                    <% for (MembershipTier tiersItem : tiersList) { %>
                         <tr>
-
                             <td>
                                 <%= tiersItem.getTierId() %>
                             </td>
 
                             <td>
                                 <strong>
-                                    <%= esc(
-                                        tiersItem.getTierName()) %>
+                                    <%= esc(tiersItem.getTierName()) %>
                                 </strong>
                             </td>
 
                             <td>
-
                                 <span class="tiers-level">
-                                    Level
-                                    <%= tiersItem.getTierLevel() %>
+                                    Level <%= tiersItem.getTierLevel() %>
                                 </span>
-
                             </td>
 
                             <td class="tiers-fee">
-                                <%= money(
-                                    tiersItem.getFee()) %>
+                                <%= money(tiersItem.getFee()) %>
                             </td>
 
                             <td class="tiers-description">
                                 <%= esc(
                                     tiersItem.getDescription() == null
                                     || tiersItem.getDescription().isEmpty()
-                                    ? "-"
-                                    : tiersItem.getDescription()
+                                        ? "-"
+                                        : tiersItem.getDescription()
                                 ) %>
                             </td>
 
                             <td>
-
                                 <a class="tiers-secondary"
                                    href="<%= ctx %>/staff-tiers.jsp?edit=<%= tiersItem.getTierId() %>#tier-form">
                                     Edit Tier
                                 </a>
-
                             </td>
-
                         </tr>
-
                     <% } %>
 
                     <% if (tiersList.isEmpty()) { %>
-
                         <tr>
                             <td colspan="6">
                                 No membership tiers found.
                             </td>
                         </tr>
-
                     <% } %>
-
                     </tbody>
-
                 </table>
-
             </div>
-
         </section>
 
-        <%-- CREATE / EDIT FORM --%>
-
+        <!-- CREATE / EDIT FORM -->
         <% if (tiersShowForm) { %>
-
-            <section class="tiers-card"
-                     id="tier-form">
-
+            <section class="tiers-card" id="tier-form">
                 <h2>
                     <%= tiersEditId == null
                         ? "Create New Membership Tier"
@@ -858,18 +680,13 @@
                                : "updateTier" %>">
 
                     <% if (tiersEditId != null) { %>
-
                         <input type="hidden"
                                name="tierId"
                                value="<%= tiersEditId %>">
-
                     <% } %>
 
                     <div class="tiers-field">
-
-                        <label for="tierName">
-                            Tier Name
-                        </label>
+                        <label for="tierName">Tier Name</label>
 
                         <input type="text"
                                id="tierName"
@@ -877,14 +694,10 @@
                                maxlength="100"
                                required
                                value="<%= esc(tiersNameInput) %>">
-
                     </div>
 
                     <div class="tiers-field">
-
-                        <label for="tierLevel">
-                            Tier Level
-                        </label>
+                        <label for="tierLevel">Tier Level</label>
 
                         <input type="number"
                                id="tierLevel"
@@ -893,14 +706,10 @@
                                step="1"
                                required
                                value="<%= esc(tiersLevelInput) %>">
-
                     </div>
 
                     <div class="tiers-field">
-
-                        <label for="fee">
-                            Membership Fee ($)
-                        </label>
+                        <label for="fee">Membership Fee ($)</label>
 
                         <input type="number"
                                id="fee"
@@ -910,48 +719,35 @@
                                step="0.01"
                                required
                                value="<%= esc(tiersFeeInput) %>">
-
                     </div>
 
                     <div class="tiers-field tiers-full">
-
-                        <label for="description">
-                            Description
-                        </label>
+                        <label for="description">Description</label>
 
                         <textarea id="description"
                                   name="description"
                                   maxlength="500"
                                   placeholder="Describe the benefits included with this membership tier."><%= esc(tiersDescriptionInput) %></textarea>
-
                     </div>
 
                     <div class="tiers-form-actions tiers-full">
-
-                        <button class="tiers-primary"
-                                type="submit">
-
+                        <button class="tiers-primary" type="submit">
                             <%= tiersEditId == null
                                 ? "Create Tier"
                                 : "Save Changes" %>
-
                         </button>
 
                         <a href="<%= ctx %>/staff-tiers.jsp">
                             Cancel
                         </a>
-
                     </div>
 
                 </form>
-
             </section>
-
         <% } %>
 
     <% } %>
 
 </main>
-
 </body>
 </html>
