@@ -88,15 +88,15 @@
 
             // Validate tier name
             if (tiersNameInput.isEmpty()
-                    || tiersNameInput.length() > 100) {
+                    || tiersNameInput.length() > 60) {
                 throw new IllegalArgumentException(
-                    "Tier name must contain 1 to 100 characters.");
+                    "Tier name must contain 1 to 60 characters.");
             }
 
             // Validate description
-            if (tiersDescriptionInput.length() > 500) {
+            if (tiersDescriptionInput.length() > 255) {
                 throw new IllegalArgumentException(
-                    "Description must not exceed 500 characters.");
+                    "Description must not exceed 255 characters.");
             }
 
             // Validate tier level
@@ -691,7 +691,7 @@
                         <input type="text"
                                id="tierName"
                                name="tierName"
-                               maxlength="100"
+                               maxlength="60"
                                required
                                value="<%= esc(tiersNameInput) %>">
                     </div>
@@ -725,9 +725,9 @@
                         <label for="description">Description</label>
 
                         <textarea id="description"
-                                  name="description"
-                                  maxlength="500"
-                                  placeholder="Describe the benefits included with this membership tier."><%= esc(tiersDescriptionInput) %></textarea>
+                                    name="description"
+                                    maxlength="255"
+                                    placeholder="Describe the benefits included with this membership tier."><%= esc(tiersDescriptionInput) %></textarea>
                     </div>
 
                     <div class="tiers-form-actions tiers-full">
