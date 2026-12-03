@@ -173,7 +173,7 @@
             <div>
                 <div class="muted small">Gym visit</div>
                 <% if (gymToday != null) { %>
-                <div class="big">Checked in;</div>
+                <div class="big">Checked in</div>
                 <div class="muted">Today at <%= gymToday.getCheckInTime().format(CLOCK) %></div>
                 <% } else { %>
                 <div class="big">Welcome in!</div>
@@ -207,7 +207,7 @@
                 <td><%= esc(c.getRoomNumber()) %></td>
                 <td class="nowrap">
                 <% if (c.getCheckedInAt() != null) { %>
-                    <span class="muted">Checked in ; <%= c.getCheckedInAt().format(CLOCK) %></span>
+                    <span class="muted">Checked in <%= c.getCheckedInAt().format(CLOCK) %></span>
                 <% } else if (c.isCheckInOpen()) { %>
                     <form method="post" action="<%= ctx %>/checkin.jsp">
                         <input type="hidden" name="range" value="<%= range %>">

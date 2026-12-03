@@ -17,9 +17,7 @@
 <%@ include file="/WEB-INF/jspf/common.jspf" %>
 
 <%
-    // ========================================
     // STAFF AUTHORIZATION
-    // ========================================
 
     if (userId == null) {
         response.sendRedirect(ctx + "/login.jsp");
@@ -143,9 +141,9 @@
                 );
             }
 
-            if (formBio.length() > 5000) {
+            if (formBio.length() > 500) {
                 throw new IllegalArgumentException(
-                    "Biography is too long."
+                    "Biography must not exceed 500 characters."
                 );
             }
 
@@ -701,8 +699,8 @@
                            id="password"
                            name="password"
                            minlength="6"
-                           autocomplete="new-password"
-                           <%= isEditing ? "" : "required" %>>
+                            autocomplete="new-password"
+                            <%= isEditing ? "" : "required" %>>
 
                     <% if (isEditing) { %>
                         <p class="staff-note">
@@ -718,7 +716,7 @@
                     <textarea id="bio"
                               name="bio"
                               rows="5"
-                              maxlength="5000"
+                              maxlength="500"
                               placeholder="Trainer biography"><%= esc(formBio) %></textarea>
                 </div>
 
