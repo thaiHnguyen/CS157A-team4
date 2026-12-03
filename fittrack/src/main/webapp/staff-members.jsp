@@ -853,7 +853,7 @@
                                 <% } else { %>
 
                                     <span class="staff-badge inactive">
-                                        No Active Membership
+                                        Inactive
                                     </span>
 
                                 <% } %>

@@ -944,3 +944,43 @@ body:not(:has(.hero)) .tiers-description { color: #d6d9de; }
 .staff-table .action-links { gap: 6px 12px; }
 .staff-table .action-links .inline-form { flex-basis: 100%; }
 .tiers-description { white-space: normal !important; min-width: 220px; }
+
+/* "Active" status: plain green text, no pill */
+.badge.active, .staff-badge.active, .staff-badge.inactive {
+    background: none;
+    padding: 0;
+    border-radius: 0;
+    color: var(--ok);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+}
+.badge.active::before, .staff-badge.active::before, .staff-badge.inactive::before { display: none; }
+.staff-badge.inactive { color: var(--muted); font-weight: 500; }
+body:not(:has(.hero)) .staff-badge.inactive { color: #9aa1ab; }
+body:not(:has(.hero)) .badge.active,
+body:not(:has(.hero)) .staff-badge.active { color: #4ade80; }
+
+/* Tiers table: match the other staff tables */
+.tiers-level {
+    background: none;
+    padding: 0;
+    border-radius: 0;
+    color: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+.tiers-secondary,
+.tiers-secondary:hover {
+    background: none;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+}
+.tiers-secondary:hover { text-decoration: underline; }
+.tiers-secondary:active { transform: none; }
+body:not(:has(.hero)) .tiers-card .tiers-secondary { color: var(--accent); }
