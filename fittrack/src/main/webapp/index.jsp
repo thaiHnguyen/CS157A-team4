@@ -22,9 +22,8 @@
 
     <div class="hero">
         <div class="wrap">
-            <h1>Your gym, your schedule, one place.</h1>
-            <p>Book sessions, track your membership, and check in without asking
-                staff. Trainers see their rosters, staff see everything.</p>
+            <h1>CS-157A Project</h1>
+            <p><span class="nowrap">Wesley Kieu</span> &middot; <span class="nowrap">Thai Nguyen</span> &middot; <span class="nowrap">Hari Sowmith Reddy Vedanaparthi</span></p>
             <% if (userId == null) { %>
                 <a class="btn" href="<%= ctx %>/register.jsp">Become a member</a>
                 <a class="btn-quiet" href="<%= ctx %>/login.jsp">Sign in</a>

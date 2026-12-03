@@ -48,7 +48,7 @@
 
     <div class="wrap">
     <main>
-        <h1 class="page-title">Hi, <%= esc(fullName) %></h1>
+        <h1 class="page-title greet">Hi, <%= esc(fullName) %></h1>
     <% if (loadError != null) { %>
         <p class="error"><%= esc(loadError) %></p>
     <% } else { %>
