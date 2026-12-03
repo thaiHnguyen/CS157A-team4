@@ -343,22 +343,22 @@ INSERT INTO ClassType (ClassTypeId, Title, Description) VALUES
 -- Classes 1-4 are in the past so attendance can point at them.
 -- Class 9 has capacity 3 and three bookings, so it shows as FULL.
 INSERT INTO `Class` (ClassId, ClassTypeId, TrainerId, RoomNumber, StartTime, Capacity) VALUES
-    ( 1,  1,  1, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL -42 HOUR), 12),
-    ( 2,  2,  2, 'Cycle',    DATE_ADD(DATE(NOW()), INTERVAL -30 HOUR), 20),
-    ( 3,  5,  4, 'Studio B', DATE_ADD(DATE(NOW()), INTERVAL -18 HOUR), 15),
+    ( 1,  1,  3, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL -42 HOUR), 12),
+    ( 2,  2,  3, 'Cycle',    DATE_ADD(DATE(NOW()), INTERVAL -30 HOUR), 20),
+    ( 3,  5,  3, 'Studio B', DATE_ADD(DATE(NOW()), INTERVAL -18 HOUR), 15),
     ( 4,  4, 10, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL  -6 HOUR), 10),
-    ( 5,  1,  1, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL  30 HOUR), 12),
-    ( 6,  2,  2, 'Cycle',    DATE_ADD(DATE(NOW()), INTERVAL  42 HOUR), 20),
+    ( 5,  1,  3, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL  30 HOUR), 12),
+    ( 6,  2,  3, 'Cycle',    DATE_ADD(DATE(NOW()), INTERVAL  42 HOUR), 20),
     ( 7,  7,  5, 'Studio C', DATE_ADD(DATE(NOW()), INTERVAL  43 HOUR), 10),
     ( 8,  3,  3, 'Studio B', DATE_ADD(DATE(NOW()), INTERVAL  55 HOUR), 15),
-    ( 9,  4, 10, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL  66 HOUR),  3),
+    ( 9,  4,  3, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL  66 HOUR),  3),
     (10,  6,  6, 'Studio B', DATE_ADD(DATE(NOW()), INTERVAL  78 HOUR), 12),
-    (11,  8,  7, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL  90 HOUR),  8),
-    (12, 10,  9, 'Studio C', DATE_ADD(DATE(NOW()), INTERVAL 102 HOUR), 10),
+    (11,  8,  3, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL  90 HOUR),  8),
+    (12, 10,  3, 'Studio C', DATE_ADD(DATE(NOW()), INTERVAL 102 HOUR), 10),
     (13,  9,  8, 'Studio B', DATE_ADD(DATE(NOW()), INTERVAL 114 HOUR), 25),
-    (14,  5,  4, 'Studio B', DATE_ADD(DATE(NOW()), INTERVAL 126 HOUR), 15),
-    (15,  2,  2, 'Cycle',    DATE_ADD(DATE(NOW()), INTERVAL 138 HOUR), 20),
-    (16,  1,  1, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL 150 HOUR), 12);
+    (14,  5,  3, 'Studio B', DATE_ADD(DATE(NOW()), INTERVAL 126 HOUR), 15),
+    (15,  2,  3, 'Cycle',    DATE_ADD(DATE(NOW()), INTERVAL 138 HOUR), 20),
+    (16,  1,  3, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL 150 HOUR), 12);
 
 -- ---------------------------------------------------------------------
 -- Bookings. Only members with an active membership book upcoming classes.

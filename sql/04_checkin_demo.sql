@@ -41,11 +41,11 @@ DELETE FROM `Class` WHERE RoomNumber LIKE 'Demo %';
 
 -- 2. Today's demo classes 
 INSERT INTO `Class` (ClassTypeId, TrainerId, RoomNumber, StartTime, Capacity)
-VALUES (1, 1, 'Demo Open', NOW() + INTERVAL 10 MINUTE, 10);
+VALUES (1, 3, 'Demo Open', NOW() + INTERVAL 10 MINUTE, 10);
 SET @open = LAST_INSERT_ID();
 
 INSERT INTO `Class` (ClassTypeId, TrainerId, RoomNumber, StartTime, Capacity)
-VALUES (2, 2, 'Demo Late', NOW() - INTERVAL 5 MINUTE, 10);
+VALUES (2, 3, 'Demo Late', NOW() - INTERVAL 5 MINUTE, 10);
 SET @late = LAST_INSERT_ID();
 
 INSERT INTO `Class` (ClassTypeId, TrainerId, RoomNumber, StartTime, Capacity)
@@ -57,7 +57,7 @@ VALUES (4, 4, 'Demo Closed', NOW() - INTERVAL 1 HOUR, 10);
 SET @closed = LAST_INSERT_ID();
 
 INSERT INTO `Class` (ClassTypeId, TrainerId, RoomNumber, StartTime, Capacity)
-VALUES (5, 5, 'Demo Cancel', NOW() + INTERVAL 20 MINUTE, 10);
+VALUES (5, 3, 'Demo Cancel', NOW() + INTERVAL 20 MINUTE, 10);
 SET @cancel = LAST_INSERT_ID();
 
 INSERT INTO `Class` (ClassTypeId, TrainerId, RoomNumber, StartTime, Capacity)
