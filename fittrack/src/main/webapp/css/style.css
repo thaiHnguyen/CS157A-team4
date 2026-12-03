@@ -68,7 +68,7 @@ a:hover { color: var(--brand-d); }
 
 :focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--r-sm); }
 
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
 
 main { display: block; }
 
@@ -895,3 +895,52 @@ body:not(:has(.hero)) .panel .hint a { color: var(--accent); }
 
 /* the line under the check-in history filter ("5 check-ins in total.") */
 body:not(:has(.hero)) form + .note { margin-top: 12px; }
+
+/* ==========================================================================
+   Staff pages: every card and summary tile is dark glass
+   ========================================================================== */
+
+body:not(:has(.hero)) .staff-card,
+body:not(:has(.hero)) .tiers-card,
+body:not(:has(.hero)) .summary-card,
+body:not(:has(.hero)) .tiers-summary-card {
+    background: rgba(38, 42, 49, 0.42);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    backdrop-filter: blur(14px) saturate(130%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+
+/* summary tiles */
+body:not(:has(.hero)) .summary-label { color: #c3c8cf; }
+body:not(:has(.hero)) .summary-number,
+body:not(:has(.hero)) .tiers-summary-value { color: #ffffff; }
+body:not(:has(.hero)) .tiers-summary-card .tiers-muted { color: #c3c8cf; }
+
+/* card headings: white over tables, orange over forms (same as Your profile) */
+body:not(:has(.hero)) main .staff-card h2,
+body:not(:has(.hero)) main .tiers-card h2 { color: var(--accent); }
+body:not(:has(.hero)) main .staff-card:has(.staff-table-wrap) h2,
+body:not(:has(.hero)) main .tiers-card:has(.tiers-table-wrapper) h2 { color: #ffffff; }
+
+/* text inside the glass cards */
+body:not(:has(.hero)) .staff-card,
+body:not(:has(.hero)) .tiers-card { color: #e6e8eb; }
+body:not(:has(.hero)) .staff-card .staff-note,
+body:not(:has(.hero)) .tiers-card .tiers-muted { color: #c3c8cf; }
+body:not(:has(.hero)) .staff-card label,
+body:not(:has(.hero)) .tiers-card label { color: #e6e8eb; }
+body:not(:has(.hero)) .staff-card a:not(.btn):not(.btn-quiet):not(.tiers-primary):not(.tiers-secondary),
+body:not(:has(.hero)) .tiers-card a:not(.btn):not(.btn-quiet):not(.tiers-primary):not(.tiers-secondary) { color: var(--accent); }
+body:not(:has(.hero)) .staff-card strong,
+body:not(:has(.hero)) .tiers-card strong { color: #ffffff; }
+body:not(:has(.hero)) .tiers-description { color: #d6d9de; }
+
+/* staff tables: wider page, cells stay on one line, actions in a tidy row */
+.staff-container, .tiers-container { max-width: 1280px; }
+.staff-table th, .staff-table td,
+.tiers-table th, .tiers-table td { padding: 12px 12px; white-space: nowrap; }
+.staff-table td:last-child, .tiers-table td:last-child { white-space: normal; min-width: 200px; }
+.staff-table .action-links { gap: 6px 12px; }
+.staff-table .action-links .inline-form { flex-basis: 100%; }
+.tiers-description { white-space: normal !important; min-width: 220px; }
