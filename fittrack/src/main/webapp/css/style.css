@@ -286,7 +286,7 @@ body:has(.hero) > .wrap:has(> .flash) {
 }
 
 .hero h1::before {
-    content: "Gym membership, simplified";
+    content: "Gym Membership Management System";
     display: block;
     width: max-content;
     margin-bottom: 20px;
@@ -786,12 +786,8 @@ body:not(:has(.hero)) footer {
 .page-title.greet {
     font-size: 52px;
     letter-spacing: -0.035em;
-    color: #ff6a1a !important;
-    text-shadow:
-        0 0 4px rgba(255, 140, 60, 0.9),
-        0 0 14px rgba(255, 95, 31, 0.85),
-        0 0 32px rgba(255, 80, 0, 0.6),
-        0 0 60px rgba(255, 80, 0, 0.35);
+    color: #ff8a1f !important;
+    text-shadow: 0 0 12px rgba(255, 138, 31, 0.35);
 }
 
 @media (max-width: 640px) {
@@ -869,3 +865,33 @@ body:not(:has(.hero)) .status-card .big { color: #ffffff; }
 body:not(:has(.hero)) .status-card .muted { color: #c9cdd3; }
 body:not(:has(.hero)) .status-card .facts dt { color: #b3b9c2; }
 body:not(:has(.hero)) .status-card .facts dd { color: #ffffff; }
+
+/* ==========================================================================
+   Glass forms: filter boxes (Payment method, Check-in history) and
+   panels (Your profile, Sign in, Create account)
+   ========================================================================== */
+
+body:not(:has(.hero)) form > .filters,
+body:not(:has(.hero)) .panel {
+    background: rgba(38, 42, 49, 0.42);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+    backdrop-filter: blur(14px) saturate(130%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3);
+}
+
+/* headings are orange */
+body:not(:has(.hero)) .panel h1,
+body:not(:has(.hero)) form > .filters label { color: var(--accent); }
+
+/* other text on the glass */
+body:not(:has(.hero)) .panel label { color: #e6e8eb; }
+body:not(:has(.hero)) .panel .opt,
+body:not(:has(.hero)) .panel .sub,
+body:not(:has(.hero)) .panel .hint,
+body:not(:has(.hero)) .panel .facts dt { color: #b9bec6; }
+body:not(:has(.hero)) .panel .facts dd { color: #ffffff; }
+body:not(:has(.hero)) .panel .hint a { color: var(--accent); }
+
+/* the line under the check-in history filter ("5 check-ins in total.") */
+body:not(:has(.hero)) form + .note { margin-top: 12px; }
