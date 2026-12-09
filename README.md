@@ -39,9 +39,8 @@ SQL lives in Java classes, not in the JSPs.
 CS157AProject/
 ├── .gitignore                    ignores .env (your password) and Eclipse/Tomcat files
 ├── sql/
-│   ├── 01_setup.sql              first-time setup: database, tables, sample data
-│   ├── 02_fittrack_schema.sql    tables only
-│   └── 03_seed.sql               sample data only
+│   ├── 01_setup.sql              database, tables, sample data (re-run to reset)
+│   └── 02_checkin_demo.sql       optional: check-in demo data around the current time
 └── fittrack/                     the web project
     ├── build.cmd / build.sh      compile src/main/java for VS Code (see above)
     ├── src/main/java/fittrack/
@@ -72,7 +71,7 @@ CS157AProject/
 # After you pull this branch
 - Re-run sql/01_setup.sql once. Old databases still have plain-text passwords and nobody will be able to log in.
 
-- run sql/04_checkin_demo in Workbench for example data of checkin classes
+- Optional: run sql/02_checkin_demo.sql in Workbench for example check-in classes
 
 - Set your MySQL password in `WEB-INF/.env` (see "Set your MySQL password" below).
 
@@ -96,9 +95,8 @@ CS157AProject/
 - 01_setup.sql drops and rebuilds the fittrack database every time, so it is safe to re-run whenever your data gets messy. It touches nothing else on your MySQL server.
 
 - Next time run order:
-    + If want to setup from nothing -> 01_setup.sql
-    + Same thing, in two steps -> 02_fittrack_schema.sql then 03_seed.sql
-    + Reset sample data, keep tables -> run only 03_seed.sql
+    + Set up from nothing, reset data, or pick up schema changes -> 01_setup.sql
+    + Before demoing check-in -> 02_checkin_demo.sql (re-run any time; it rebuilds around the current time)
 
 - Open the project
     + Clone our repo

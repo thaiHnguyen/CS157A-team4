@@ -1,5 +1,5 @@
--- 04_checkin_demo.sql: fresh test data for FR 1.1.7 Check In and FR 1.1.8 History.
--- Run it after 01_setup.sql (or 02 + 03). Safe to re-run at any time: it first
+-- 02_checkin_demo.sql: fresh test data for FR 1.1.7 Check In and FR 1.1.8 History.
+-- Run it after 01_setup.sql. Safe to re-run at any time: it first
 -- removes what the previous run added, then rebuilds it around the current time.
 --
 -- Seed classes never start within 30 minutes of "now", and seed check-ins are

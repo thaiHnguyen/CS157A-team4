@@ -9,17 +9,15 @@
 --
 -- How to run it:
 --   MySQL Workbench - File > Open SQL Script, pick this file,
---                     then click the lightning bolt to run the whole script.
---   Command line    - mysql -u root -p < 01_setup.sql
+--                     then click the lightning bolt to run the whole script
 --
 -- Safe to re-run: the script drops and rebuilds the fittrack database each
 -- time, so you always get a clean, known state. It touches nothing else on
 -- the MySQL server.
 --
--- 02_fittrack_schema.sql and 03_seed.sql hold the same statements split in
--- two, for when we want to reload sample data without rebuilding the tables.
--- Keep the data here and in 03_seed.sql identical, or the two paths will
--- produce different databases.
+-- This is the only schema/seed script. Re-run it to reset the sample data
+-- or to pick up schema changes1
+-- After it, optionally run 02_checkin_demo.sql for the check-in demo data
 
 DROP DATABASE IF EXISTS fittrack;
 CREATE DATABASE fittrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
@@ -341,6 +339,7 @@ INSERT INTO ClassType (ClassTypeId, Title, Description) VALUES
 -- Hours are counted from midnight today: -42 = two days ago 6am,
 -- -6 = yesterday 6pm, 30 = tomorrow 6am, 42 = tomorrow 6pm, and so on.
 -- Classes 1-4 are in the past so attendance can point at them.
+-- Robert Pattinson (trainer 3) leads most classes, 12 of 16, for the trainer demo.
 -- Class 9 has capacity 3 and three bookings, so it shows as FULL.
 INSERT INTO `Class` (ClassId, ClassTypeId, TrainerId, RoomNumber, StartTime, Capacity) VALUES
     ( 1,  1,  3, 'Studio A', DATE_ADD(DATE(NOW()), INTERVAL -42 HOUR), 12),
