@@ -2,126 +2,145 @@
 
 FitTrack: Gym Membership System
 
-CS157A Fall 2026, Team 4
-Wesley Kieu (lead), Thai Nguyen, Hari Sowmith Reddy Vedanaparthi. 
-Instructor: Mike Wu.
+## Team Members - Email - Functional Requirements 
+- Wesley Kieu (lead) (wesley.kieu@sjsu.edu): 1.1.4, 1.1.5, 1.2.1, 1.2.2 
+- Thai Nguyen (thai.nguyen02@sjsu.edu): 1.1.1, 1.1.2, 1.1.3, 1.1.6, 1.1.7, 1.1.8 
+- Hari Sowmith Reddy Vedanaparthi (harisowmithreddy.vedanaparthi@sjsu.edu): 1.3.1, 1.3.2, 1.3.3, 1.3.4 
 
-A three-tier web application: the browser talks to a JSP running on Apache Tomcat 10, and the JSP reads from MySQL 8.0 over JDBC. The current milestone is the home page, which lists upcoming sessions with live remaining spots and the membership tiers.
+FitTrack is a three-tier web application for running a gym. Browser pages are JSPs on Apache Tomcat 10.1, the SQL lives in Java DAO classes, and the data is stored in MySQL 8.0 and accessed over JDBC. Members, trainers, and staff all sign in on the same page and each role gets its own dashboard.
 
-## Database password in `.env` (branch `env-config`)
-The MySQL password no longer lives in `common.jspf`. Each teammate keeps it in their own
-`fittrack/src/main/webapp/WEB-INF/.env`, which git ignores.
+## Features
 
-- `WEB-INF/jspf/common.jspf`: `getConnection()` reads `DB_PASSWORD` (and optional `DB_USER`, `DB_URL`) from `WEB-INF/.env`. Shows a clear error if the file or the password is missing.
-- `WEB-INF/.env.example`: template to copy. Committed, no real password.
-- `.gitignore`: ignores `.env` everywhere, keeps `.env.example`.
+**Member**
+- Register and log in (FR 1.1.1)
+- Update profile (FR 1.1.2)
+- View, buy, and renew a membership; each purchase inserts a Membership and a Payment row in one transaction (FR 1.1.3)
+- Browse upcoming classes with filters and remaining spots (FR 1.1.4)
+- Book a class inside a transaction that locks the class row, so the last spot cannot be taken twice (FR 1.1.5)
+- Cancel a booking as a soft delete: `Status = 'CANCELLED'` (FR 1.1.6)
+- Check in for a gym visit or a booked class (FR 1.1.7) and view attendance history (FR 1.1.8)
 
-Why `WEB-INF` and not the repo root: Tomcat runs a copy of the `webapp` folder, so a `.env` at the repo root would not be deployed. Files in `WEB-INF` are deployed with the app and can never be opened from the browser.
+**Trainer**
+- View assigned classes and the roster of booked members (FR 1.2.1)
+- Mark members as attended (FR 1.2.2)
 
-## Data access (DAO pattern)
-SQL lives in Java classes, not in the JSPs.
+**Staff**
+- Manage members and memberships; deactivate or reactivate accounts with `UserAccount.IsActive` (FR 1.3.1)
+- Create and edit membership tiers (FR 1.3.2)
+- Add and edit trainers (FR 1.3.3)
+- Manage class types and the class schedule (FR 1.3.4)
 
-- `fittrack/src/main/java/fittrack/model/`: plain classes for one row of data (`UserAccount`, `GymClass`, `Booking`, ...).
-- `fittrack/src/main/java/fittrack/dao/`: one DAO per table. Each DAO is created with an open `Connection`
+## Database
 
-### Compile the Java code before you publish/run the serverse
-- **Eclipse:** nothing to do. Eclipse compiles `src/main/java` into `WEB-INF/classes` for you.
+The `fittrack` database has 11 tables:
 
-- **VS Code (Community Server Connector):** the exploded deployment does not compile Java, so run the build script from the `fittrack` folder after any change to a `.java` file, then Publish Server (Full):
-    + Windows: `build.cmd` (or double-click it)
-    + Mac/Linux: `./build.sh`
+`UserAccount`, `Member`, `Staff`, `Trainer`, `MembershipTier`, `Membership`, `Payment`, `ClassType`, `Class`, `Booking`, `Attendance`
 
-- The script compiles into `src/main/webapp/WEB-INF/classes/`, which git ignores. It uses `JAVA_HOME` if set, otherwise `javac` on your PATH. Changing only JSPs does not need a rebuild.
+- `Member`, `Staff`, and `Trainer` are subclasses of `UserAccount` (ISA). `UserId` is both their primary key and their foreign key.
+- `Payment` is a weak entity of `Membership`, with primary key `(MembershipId, PaymentNo)`.
+- Nothing is hard-deleted from the app. Cancelled bookings keep `Status = 'CANCELLED'`, and deactivated accounts keep `IsActive = FALSE`, so history is preserved.
+- Every table is seeded with at least 10 rows.
 
-## Repository Structure
+## How to set up and run
 
-```text
-CS157AProject/
-├── .gitignore                    ignores .env (your password) and Eclipse/Tomcat files
-├── sql/
-│   ├── 01_setup.sql              database, tables, sample data (re-run to reset)
-│   └── 02_checkin_demo.sql       optional: check-in demo data around the current time
-└── fittrack/                     the web project
-    ├── build.cmd / build.sh      compile src/main/java for VS Code (see above)
-    ├── src/main/java/fittrack/
-    │   ├── model/                one class per row type
-    │   └── dao/                  one DAO per table, all the SQL lives here
-    └── src/main/webapp/
-        ├── index.jsp             public landing page
-        ├── login.jsp             FR 1.1.1 sign in (members, trainers, staff)
-        ├── register.jsp          FR 1.1.1 member sign-up
-        ├── home.jsp              dashboard after sign-in
-        ├── profile.jsp           FR 1.1.2 update profile
-        ├── membership.jsp        FR 1.1.3 view, buy, and renew a membership
-        ├── checkin.jsp           FR 1.1.7 check in (gym visit or a booked class) + FR 1.1.8 history
-        ├── schedule.jsp          FR 1.1.4 browse classes with filters
-        ├── book.jsp              FR 1.1.5 book a class (no page, redirects back)
-        ├── cancel.jsp            FR 1.1.6 cancel a booking (no page, redirects back)
-        ├── logout.jsp
-        ├── css/style.css
-        ├── assets/img/
-        └── WEB-INF/
-            ├── .env.example      template for your DB settings (copy to .env)
-            ├── .env              YOUR DB user + password, not committed (you create it)
-            ├── jspf/common.jspf  DB connection + shared helpers
-            ├── jspf/topbar.jspf  navigation bar
-            └── lib/mysql-connector-j-*.jar
-```
-
-# After you pull this branch
-- Re-run sql/01_setup.sql once. Old databases still have plain-text passwords and nobody will be able to log in.
-
-- Optional: run sql/02_checkin_demo.sql in Workbench for example check-in classes
-
-- Set your MySQL password in `WEB-INF/.env` (see "Set your MySQL password" below).
-
-- Republish / restart Tomcat
-
-## Stuff to Install
-- JDK: your version that is comaptible with Tomcat 10.1
-- MySQL Community Server: 8.0
-- MySQL Workbench
-- Tomcat: 10.1
-
-## Steps
-### Setup database
-- Open MySQL Workbench and connect to your local server
-
-- First time: run one file
-    + File -> Open SQL Script -> sql/01_setup.sql
-    + Click the lightning bolt (execute all)
-    + At the bottom, the first result grid lists the tables. Every count should be greater than zero.
-
-- 01_setup.sql drops and rebuilds the fittrack database every time, so it is safe to re-run whenever your data gets messy. It touches nothing else on your MySQL server.
-
-- Next time run order:
-    + Set up from nothing, reset data, or pick up schema changes -> 01_setup.sql
-    + Before demoing check-in -> 02_checkin_demo.sql (re-run any time; it rebuilds around the current time)
-
-- Open the project
-    + Clone our repo
-    + Eclipse: File -> Import -> General -> Existing Projects into Workspace, then choose the fittrack folder inside the clone
-    + VS Code (Community Server Connector): right-click Tomcat -> Add Deployment -> Exploded -> select fittrack/src/main/webapp, leave the assembly file blank
-
-- Register Tomcat 10.1
-    + As shown in homework 1, but choose your directory that you have installed tomcat 10- Set your MySQL password (once, in a `.env` file)
-    + Go to `fittrack/src/main/webapp/WEB-INF/`
-    + Copy `.env.example` and name the copy `.env` (same folder)
-    + Open `.env` and put your own MySQL root password after `DB_PASSWORD=`
+### 1. Get the code
 
 ```bash
-DB_USER=root
-DB_PASSWORD=your_mysql_password_here
+git clone https://github.com/thaiHnguyen/CS157A-team4.git
 ```
 
-- `common.jspf` reads this file every time a page connects to MySQL, so you never edit Java code for your password.
+### 2. Create the database
 
-- `.env` is in `.gitignore`, so **your password is never committed**. Only `.env.example` (no real password) is on GitHub. `git status` should never list `.env`.
+1. Open MySQL Workbench and connect to your local server as `root`.
+2. **File > Open SQL Script > `sql/01_setup.sql`**, then click the lightning bolt to run it all. This creates the `fittrack` database, all 11 tables with their keys and constraints, and the sample data. The last result grid lists every table with a row count greater than zero.
+3. Optional, for the check-in and attendance demo: run `sql/02_checkin_demo.sql`. It adds demo classes around the current time.
 
-- If a page says `WEB-INF/.env not found`, the file is missing or in the wrong folder (it must be next to `.env.example`, inside `WEB-INF`). In VS Code, run Publish Server (Full) after creating it.
+From the command line instead (Windows, run from the repository folder):
 
-- If a page says `Access denied for user 'root'`, the password in `.env` is wrong.
+```bat
+"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < sql\01_setup.sql
+"C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -u root -p < sql\02_checkin_demo.sql
+```
 
-### Start a Server - Eclipse: as shown in homework 1. VS Code: right-click Tomcat -> Publish Server (Full) after any change.
+`01_setup.sql` drops and rebuilds the `fittrack` database every time, so re-running it resets all data. It does not touch any other database on your server.
 
-- Open ```localhost:8080/fittrack/``` (in VS Code the name may be the deployment name, e.g. `localhost:8080/webapp/`)
+### 3. Set the database password
+
+1. Go to `fittrack/src/main/webapp/WEB-INF/`.
+2. Copy `.env.example` to a new file named `.env` in the same folder.
+3. Put your MySQL user and password in it:
+
+```
+DB_USER=root
+DB_PASSWORD=your_mysql_password
+```
+
+`.env` is listed in `.gitignore`, so the password is never committed. `WEB-INF/jspf/common.jspf` reads it every time a page connects to MySQL.
+
+- `WEB-INF/.env not found`: the file is missing or not next to `.env.example`.
+- `Access denied for user 'root'`: the password in `.env` is wrong.
+
+### 4. Import the project
+
+**Eclipse**
+1. **File > Import > General > Existing Projects into Workspace**, then choose the `fittrack` folder inside the clone.
+2. **Window > Preferences > Server > Runtime Environments > Add > Apache Tomcat v10.1**, then point it at your Tomcat install folder.
+3. Make sure **Project > Build Automatically** is checked so Eclipse compiles `src/main/java` into `WEB-INF/classes`.
+
+**VS Code (Community Server Connector)**
+1. Right-click Tomcat > **Add Deployment > Exploded**, then select `fittrack/src/main/webapp`.
+2. VS Code does not compile Java. After changing any `.java` file, run `build.cmd` (Windows) or `./build.sh` (Mac/Linux) from the `fittrack` folder, then **Publish Server (Full)**.
+
+### 5. Start the server
+
+1. Eclipse: in the **Servers** tab, add a Tomcat v10.1 server, add the `fittrack` project, then right-click > **Start**. After pulling new code, use **Clean...** and then **Restart**.
+2. Open <http://localhost:8080/fittrack/>.
+
+### 6. Log in with a demo account
+
+All demo accounts use the password **`demo123`**.
+
+| Role | Email | What to try |
+|---|---|---|
+| Member | thai.nguyen@example.com | Schedule, booking, cancel, check-in, history, profile, membership |
+| Trainer | robert.pattinson@fittrack.test | My classes, roster, take attendance |
+| Staff | nina.alvarez@fittrack.test | Manage members, tiers, trainers, classes |
+
+## Repository structure
+
+```text
+CS157A-team4/
+├── README.md
+├── .gitignore                    ignores .env and Eclipse/Tomcat files
+├── sql/
+│   ├── 01_setup.sql              database, 11 tables, constraints, sample data (re-run to reset)
+│   └── 02_checkin_demo.sql       optional check-in/attendance demo classes
+└── fittrack/                     the web project
+    ├── build.cmd / build.sh      compile Java for VS Code
+    ├── src/main/java/fittrack/
+    │   ├── model/                one class per row type (UserAccount, GymClass, Booking, ...)
+    │   └── dao/                  one DAO per table; all SQL lives here
+    └── src/main/webapp/
+        ├── index.jsp             public landing page
+        ├── login.jsp             FR 1.1.1 sign in (all roles)
+        ├── register.jsp          FR 1.1.1 member sign-up
+        ├── home.jsp              role dashboard
+        ├── profile.jsp           FR 1.1.2
+        ├── membership.jsp        FR 1.1.3
+        ├── schedule.jsp          FR 1.1.4
+        ├── book.jsp              FR 1.1.5
+        ├── cancel.jsp            FR 1.1.6
+        ├── checkin.jsp           FR 1.1.7, 1.1.8
+        ├── trainer.jsp           FR 1.2.1, 1.2.2
+        ├── staff-members.jsp     FR 1.3.1
+        ├── staff-tiers.jsp       FR 1.3.2
+        ├── staff-trainers.jsp    FR 1.3.3
+        ├── staff-classes.jsp     FR 1.3.4
+        ├── logout.jsp
+        ├── css/, assets/img/
+        └── WEB-INF/
+            ├── .env.example      template for DB settings (copy to .env)
+            ├── jspf/common.jspf  DB connection and shared helpers
+            ├── jspf/topbar.jspf  navigation bar
+            └── lib/              MySQL Connector/J
+```
